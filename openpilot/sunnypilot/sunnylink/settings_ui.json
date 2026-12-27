@@ -902,6 +902,26 @@
                   ]
                 },
                 {
+                  "key": "SpeedLimitSignMode",
+                  "widget": "multiple_button",
+                  "title": "Read Speed Limit Signs (Experimental)",
+                  "description": "Read US speed limit signs with the road camera. Fill Map Gaps uses a sign only when the chosen source has no limit. Prefer Signs uses the last sign until it no longer applies. After turning this on, leave the device on and parked for a few minutes. Off when metric units are on.",
+                  "options": [
+                    {
+                      "value": 0,
+                      "label": "Off"
+                    },
+                    {
+                      "value": 1,
+                      "label": "Fill Map Gaps"
+                    },
+                    {
+                      "value": 2,
+                      "label": "Prefer Signs"
+                    }
+                  ]
+                },
+                {
                   "key": "SpeedLimitOffsetType",
                   "widget": "multiple_button",
                   "title": "Speed Limit Offset Type",

@@ -10,10 +10,11 @@ import time
 from openpilot.common.parameterized import parameterized
 
 from openpilot.cereal import custom
+from openpilot.common.params import Params
 from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit import LIMIT_MAX_MAP_DATA_AGE
 
 from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.speed_limit_resolver import SpeedLimitResolver, ALL_SOURCES
-from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.common import Policy
+from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.common import Policy, SignMode
 from openpilot.common.test import OpenpilotTestCase
 
 SpeedLimitSource = custom.LongitudinalPlanSP.SpeedLimit.Source
@@ -145,3 +146,43 @@ class TestSpeedLimitResolverValidation(OpenpilotTestCase):
     resolver._get_from_map_data(sm_mock)
     assert resolver.limit_solutions[SpeedLimitSource.map] == 0.
     assert resolver.distance_solutions[SpeedLimitSource.map] == 0.
+
+
+class TestSpeedLimitSigns(OpenpilotTestCase):
+  def resolve(self, mocker, mode, map_limit=25., sign_limit=20., sign_valid=True, alive=True, metric=False):
+    params = Params()
+    params.put("SpeedLimitSignMode", int(mode), block=True)
+    params.put_bool("IsMetric", metric, block=True)
+    sm_mock = setup_sm_mock(mocker)
+    services = {key: sm_mock[key] for key in ('carState', 'liveMapDataSP', 'carStateSP', 'gpsLocation')}
+    services['carStateSP'].speedLimit = 0.
+    services['liveMapDataSP'].speedLimit = map_limit
+    services['liveMapDataSP'].speedLimitValid = map_limit > 0.
+    services['speedLimitSignSP'] = create_mock({'speedLimit': sign_limit, 'speedLimitValid': sign_valid}, mocker)
+    sm_mock.__getitem__.side_effect = services.__getitem__
+    sm_mock.alive = {'speedLimitSignSP': alive}
+    resolver = SpeedLimitResolver()
+    resolver.policy = Policy.map_data_priority
+    resolver.update(20., sm_mock)
+    return resolver.speed_limit, resolver.source
+
+  def test_off_by_default(self):
+    assert Params().get("SpeedLimitSignMode", return_default=True) == SignMode.off
+
+  def test_off(self, mocker):
+    assert self.resolve(mocker, SignMode.off) == (25., SpeedLimitSource.map)
+    assert self.resolve(mocker, SignMode.off, map_limit=0.) == (0., SpeedLimitSource.none)
+
+  def test_fill_gaps(self, mocker):
+    assert self.resolve(mocker, SignMode.fill_gaps) == (25., SpeedLimitSource.map)
+    assert self.resolve(mocker, SignMode.fill_gaps, map_limit=0.) == (20., SpeedLimitSource.sign)
+
+  def test_prefer_signs(self, mocker):
+    assert self.resolve(mocker, SignMode.prefer_signs) == (20., SpeedLimitSource.sign)
+    assert self.resolve(mocker, SignMode.prefer_signs, sign_valid=False) == (25., SpeedLimitSource.map)
+
+  def test_reader_stopped(self, mocker):
+    assert self.resolve(mocker, SignMode.prefer_signs, alive=False) == (25., SpeedLimitSource.map)
+
+  def test_metric_units_turn_it_off(self, mocker):
+    assert self.resolve(mocker, SignMode.prefer_signs, metric=True) == (25., SpeedLimitSource.map)
