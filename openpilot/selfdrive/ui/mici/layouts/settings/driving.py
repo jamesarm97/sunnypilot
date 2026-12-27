@@ -9,6 +9,7 @@ from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.mici.layouts.settings.initial_cruise_speed import InitialCruiseSpeedButton
 from openpilot.selfdrive.ui.sunnypilot.mici.widgets.speed_limit_coast import SpeedLimitCoastDistanceButton, SpeedLimitCoastToggle
 from openpilot.selfdrive.ui.sunnypilot.mici.widgets.speed_limit_confirm_tone import SpeedLimitConfirmToneToggle
+from openpilot.sunnypilot.selfdrive.controls.lib.volkswagen_stop_request import VolkswagenStopRequest
 
 PERSONALITY_TO_INT = log.LongitudinalPersonality.schema.enumerants
 
@@ -29,6 +30,11 @@ class DrivingLayoutMici(NavScroller):
     self._speed_limit_coast_toggle = SpeedLimitCoastToggle()
     self._speed_limit_coast_distance = SpeedLimitCoastDistanceButton()
     self._speed_limit_confirm_tone = SpeedLimitConfirmToneToggle()
+    early_stop_toggle = BigParamControl("early stop request", "VolkswagenEarlyStopRequest",
+                                        description="Experimental, for Volkswagen.\n" +
+                                                    "Tells the car it is stopping at 2.7 mph (4 km/h) instead of 0.7 mph,\n" +
+                                                    "so it keeps braking to a stop. Be ready to brake.")
+    early_stop_toggle.set_visible(lambda: ui_state.CP is not None and VolkswagenStopRequest.supports(ui_state.CP))
     ldw_toggle = BigParamControl("lane departure warnings", "IsLdwEnabled",
                                  description="Warn when you drift across a detected lane line.\n" +
                                              "Only above 31 mph (50 km/h), with no turn signal.")
@@ -46,6 +52,7 @@ class DrivingLayoutMici(NavScroller):
       self._speed_limit_coast_toggle,
       self._speed_limit_coast_distance,
       self._speed_limit_confirm_tone,
+      early_stop_toggle,
       always_on_dm_toggle,
       ldw_toggle,
       enable_openpilot,
@@ -54,6 +61,7 @@ class DrivingLayoutMici(NavScroller):
     # Toggle lists
     self._refresh_toggles = (
       ("IsLdwEnabled", ldw_toggle),
+      ("VolkswagenEarlyStopRequest", early_stop_toggle),
       ("AlwaysOnDM", always_on_dm_toggle),
       ("OpenpilotEnabledToggle", enable_openpilot),
     )
