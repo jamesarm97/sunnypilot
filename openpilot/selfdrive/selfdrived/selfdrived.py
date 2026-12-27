@@ -32,6 +32,7 @@ from openpilot.sunnypilot.selfdrive.car.car_specific import CarSpecificEventsSP
 from openpilot.sunnypilot.selfdrive.car.intelligent_cruise_button_management.controller import IntelligentCruiseButtonManagement
 from openpilot.sunnypilot.selfdrive.selfdrived.always_on_bsm import AlwaysOnBsm
 from openpilot.sunnypilot.selfdrive.selfdrived.button_state_tracker import ButtonStateTracker
+from openpilot.sunnypilot.selfdrive.selfdrived.distance_button import DistanceButton
 from openpilot.sunnypilot.selfdrive.selfdrived.events import EventsSP
 
 REPLAY = "REPLAY" in os.environ
@@ -185,6 +186,7 @@ class SelfdriveD:
 
     self.button_state_tracker = ButtonStateTracker()
     self.always_on_bsm = AlwaysOnBsm(self.CP, self.CP_SP)
+    self.distance_button = DistanceButton()
 
   def update_events(self, CS):
     """Compute onroadEvents from carState"""
@@ -529,9 +531,9 @@ class SelfdriveD:
     if CS.gearShifter == car.CarState.GearShifter.park and self.mads.enabled:
       self.events.remove(EventName.canBusMissing)
 
-    # Decrement personality on distance button press
+    # Decrement personality on a quick distance button press, holding it saves a bookmark
     if self.CP.openpilotLongitudinalControl:
-      if any(not be.pressed and be.type == ButtonType.gapAdjustCruise for be in CS.buttonEvents):
+      if self.distance_button.short_press:
         self.personality = (self.personality - 1) % 3
         self.params.put('LongitudinalPersonality', self.personality)
         self.events.add(EventName.personalityChanged)
@@ -647,6 +649,7 @@ class SelfdriveD:
     icbm.vTarget = self.icbm.v_target
 
     self.button_state_tracker.publish(ss_sp)
+    ss_sp.distanceButtonHoldCount = self.distance_button.hold_count
 
     self.pm.send('selfdriveStateSP', ss_sp_msg)
 
@@ -660,6 +663,7 @@ class SelfdriveD:
 
   def step(self):
     CS = self.data_sample()
+    self.distance_button.update(CS)
     self.update_events(CS)
     if not self.CP.passive and self.initialized:
       self.enabled, self.active = self.state_machine.update(self.events)

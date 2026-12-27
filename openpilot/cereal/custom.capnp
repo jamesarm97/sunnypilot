@@ -71,6 +71,7 @@ struct SelfdriveStateSP @0x81c2f05a394cf4af {
   intelligentCruiseButtonManagement @1 :IntelligentCruiseButtonManagement;
   buttonsPressed @2 :UInt16;
   buttonsReleaseToggle @3 :UInt16;
+  distanceButtonHoldCount @4 :UInt32; # goes up each time the distance button is held, the UI saves a bookmark
 
   enum AudibleAlert {
     none @0;
