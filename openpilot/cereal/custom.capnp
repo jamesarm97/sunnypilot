@@ -291,6 +291,7 @@ struct LongitudinalPlanSP @0xf35cc4560bbf6ec2 {
       none @0;
       car @1;
       map @2;
+      sign @3;  # read by the camera
     }
 
     enum AssistState {
@@ -498,7 +499,22 @@ struct GpsLocationSP @0xcb9fd56c7057593a {
   fused @8 :Bool;  # false while passing the raw fix through
 }
 
-struct CustomReserved11 @0xc2243c65e0340384 {
+struct SpeedLimitSignSP @0xc2243c65e0340384 {
+  speedLimitValid @0 :Bool;
+  speedLimit @1 :Float32;  # m/s, the limit from the last confirmed sign
+  confidence @2 :Float32;
+  distanceSinceSign @3 :Float32;  # m
+  state @4 :State;
+  lastReadSpeedLimit @5 :Float32;  # m/s, a single read in this frame, before it is confirmed
+  lastReadConfidence @6 :Float32;
+  executionTime @7 :Float32;  # s
+
+  enum State {
+    starting @0;
+    reading @1;
+    paused @2;  # the device is hot or the driving model is dropping frames
+    unavailable @3;  # the sign models are not prepared
+  }
 }
 
 struct CustomReserved12 @0x9ccdc8676701b412 {

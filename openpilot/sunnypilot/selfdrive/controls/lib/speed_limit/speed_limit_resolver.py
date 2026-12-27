@@ -11,7 +11,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import DT_MDL
 from openpilot.sunnypilot import PARAMS_UPDATE_PERIOD, get_sanitize_int_param
 from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit import LIMIT_MAX_MAP_DATA_AGE, LIMIT_ADAPT_ACC, LIMIT_COAST_ACC
-from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.common import Mode, Policy, OffsetType
+from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.common import Mode, Policy, OffsetType, SignMode
 
 SpeedLimitSource = custom.LongitudinalPlanSP.SpeedLimit.Source
 
@@ -65,6 +65,7 @@ class SpeedLimitResolver:
       Policy.map_data_priority: [SpeedLimitSource.map, SpeedLimitSource.car],
       Policy.combined: [SpeedLimitSource.car, SpeedLimitSource.map],
     }
+    self.sign_mode = self._read_sign_mode()
     self.source = SpeedLimitSource.none
     for source in ALL_SOURCES:
       self._reset_limit_sources(source)
@@ -110,9 +111,16 @@ class SpeedLimitResolver:
   def speed_limit_last_valid(self) -> bool:
     return self.speed_limit_last > 0.
 
+  def _read_sign_mode(self) -> SignMode:
+    # The reader only knows US signs in mph
+    if self.params.get_bool("IsMetric"):
+      return SignMode.off
+    return SignMode(get_sanitize_int_param("SpeedLimitSignMode", SignMode.min().value, SignMode.max().value, self.params))
+
   def update_params(self):
     if self.frame % int(PARAMS_UPDATE_PERIOD / DT_MDL) == 0:
       self.policy = self.params.get("SpeedLimitPolicy", return_default=True)
+      self.sign_mode = self._read_sign_mode()
       self.is_metric = self.params.get_bool("IsMetric")
       self.offset_type = self.params.get("SpeedLimitOffsetType", return_default=True)
       self.offset_value = self.params.get("SpeedLimitValueOffset", return_default=True)
@@ -140,6 +148,14 @@ class SpeedLimitResolver:
   def _get_from_map_data(self, sm: messaging.SubMaster) -> None:
     self._reset_limit_sources(SpeedLimitSource.map)
     self._process_map_data(sm)
+
+  def _get_from_sign(self, sm: messaging.SubMaster) -> None:
+    self._reset_limit_sources(SpeedLimitSource.sign)
+    if self.sign_mode == SignMode.off or not sm.alive['speedLimitSignSP']:
+      return
+    sign = sm['speedLimitSignSP']
+    if sign.speedLimitValid:
+      self.limit_solutions[SpeedLimitSource.sign] = sign.speedLimit
 
   def _process_map_data(self, sm: messaging.SubMaster) -> None:
     map_data = sm['liveMapDataSP']
@@ -216,7 +232,11 @@ class SpeedLimitResolver:
     self._get_from_car_state(sm)
     self._get_from_map_data(sm)
 
+    self._get_from_sign(sm)
+
     source = self._get_source_solution_according_to_policy()
+    if self.limit_solutions[SpeedLimitSource.sign] > 0. and (self.sign_mode == SignMode.prefer_signs or source == SpeedLimitSource.none):
+      source = SpeedLimitSource.sign
     speed_limit = self.limit_solutions[source] if source else 0.
     distance = self.distance_solutions[source] if source else 0.
 

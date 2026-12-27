@@ -9,6 +9,7 @@ from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.mici.layouts.settings.initial_cruise_speed import InitialCruiseSpeedButton
 from openpilot.selfdrive.ui.sunnypilot.mici.widgets.speed_limit_coast import SpeedLimitCoastDistanceButton, SpeedLimitCoastToggle
 from openpilot.selfdrive.ui.sunnypilot.mici.widgets.speed_limit_confirm_tone import SpeedLimitConfirmToneToggle
+from openpilot.selfdrive.ui.sunnypilot.mici.widgets.speed_limit_signs import SpeedLimitSignToggle
 from openpilot.sunnypilot.selfdrive.controls.lib.volkswagen_stop_request import VolkswagenStopRequest
 
 PERSONALITY_TO_INT = log.LongitudinalPersonality.schema.enumerants
@@ -30,6 +31,7 @@ class DrivingLayoutMici(NavScroller):
     self._speed_limit_coast_toggle = SpeedLimitCoastToggle()
     self._speed_limit_coast_distance = SpeedLimitCoastDistanceButton()
     self._speed_limit_confirm_tone = SpeedLimitConfirmToneToggle()
+    self._speed_limit_signs = SpeedLimitSignToggle()
     early_stop_toggle = BigParamControl("early stop request", "VolkswagenEarlyStopRequest",
                                         description="Experimental, for Volkswagen.\n" +
                                                     "Tells the car it is stopping at 2.7 mph (4 km/h) instead of 0.7 mph,\n" +
@@ -49,6 +51,7 @@ class DrivingLayoutMici(NavScroller):
       self._lead_stop_distance,
       self._model_stop_offset,
       self._initial_cruise_speed,
+      self._speed_limit_signs,
       self._speed_limit_coast_toggle,
       self._speed_limit_coast_distance,
       self._speed_limit_confirm_tone,
@@ -94,6 +97,7 @@ class DrivingLayoutMici(NavScroller):
     self._speed_limit_coast_toggle.refresh()
     self._speed_limit_coast_distance.refresh()
     self._speed_limit_confirm_tone.refresh()
+    self._speed_limit_signs.refresh()
 
     if ui_state.CP is not None:
       self._personality_toggle.set_visible(ui_state.has_longitudinal_control)
