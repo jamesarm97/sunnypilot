@@ -30,6 +30,28 @@ sections:
       label: Relaxed
     enablement:
     - $ref: '#/macros/longitudinal'
+  - key: LeadStopDistance
+    widget: option
+    title: Stopping Distance Behind Cars
+    description: Gap to aim for behind a stopped car. The minimum is the stock distance. The same extra gap is kept while
+      following.
+    min: 6
+    max: 12
+    step: 1
+    unit: m
+    enablement:
+    - $ref: '#/macros/longitudinal'
+  - key: ModelStopOffset
+    widget: option
+    title: Stop Earlier at Lights and Signs
+    description: Experimental. How far before the driving model's own stopping point to stop, when no car is ahead. 0 is
+      stock.
+    min: 0
+    max: 5
+    step: 1
+    unit: m
+    enablement:
+    - $ref: '#/macros/longitudinal'
   - key: IntelligentCruiseButtonManagement
     widget: toggle
     title: Intelligent Cruise Button Management (ICBM) (Alpha)
