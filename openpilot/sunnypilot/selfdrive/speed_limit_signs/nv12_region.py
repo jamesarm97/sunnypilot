@@ -29,7 +29,8 @@ class Nv12Region:
     luma = data[:stride * height].reshape(height, stride)
     self._y = luma[self.y1:self.y2, self.x1:self.x2].copy()
     chroma = data[uv_offset:uv_offset + stride * (height // 2)].reshape(height // 2, stride)
-    self._uv = chroma[self.y1 // 2:(self.y2 + 1) // 2, self.x1:(self.x2 + 1) // 2 * 2].reshape(-1, (self.x2 + 1) // 2 - self.x1 // 2, 2).copy()
+    chroma = chroma[self.y1 // 2:(self.y2 + 1) // 2, self.x1:(self.x2 + 1) // 2 * 2]
+    self._u, self._v = chroma[:, ::2].copy(), chroma[:, 1::2].copy()
 
   def rgb(self, x1: int, y1: int, x2: int, y2: int, out_w: int, out_h: int) -> np.ndarray:
     """Resize a box to out_w x out_h RGB. The box is clamped to the copied region."""
@@ -43,16 +44,28 @@ class Nv12Region:
     yw = yw[:, None]
 
     def bilinear(plane, shift):
-      rows_l, rows_h, cols_l, cols_h = yl >> shift, yh >> shift, xl >> shift, xh >> shift
-      weight = xw.reshape((1, -1) + (1,) * (plane.ndim - 2))
-      top, bottom = plane[rows_l], plane[rows_h]
-      top = top[:, cols_l] * (1 - weight) + top[:, cols_h] * weight
-      bottom = bottom[:, cols_l] * (1 - weight) + bottom[:, cols_h] * weight
-      row_weight = yw.reshape((-1, 1) + (1,) * (plane.ndim - 2))
-      return top * (1 - row_weight) + bottom * row_weight
+      # Resize only the rows that are used, then blend them
+      first = yl[0] >> shift
+      rows = plane[first:(yh[-1] >> shift) + 1]
+      if len(rows) > 2 * out_h:
+        used, index = np.unique(np.concatenate((yl, yh)) >> shift, return_inverse=True)
+        rows, low, high = plane[used], index[:out_h], index[out_h:]
+      else:
+        low, high = (yl >> shift) - first, (yh >> shift) - first
+      left = rows.take(xl >> shift, axis=1).astype(np.float32)
+      left += (rows.take(xh >> shift, axis=1) - left) * xw
+      top = left.take(low, axis=0)
+      top += (left.take(high, axis=0) - top) * yw
+      return top
 
-    luma = 1.164 * (bilinear(self._y, 0) - 16)
-    chroma = bilinear(self._uv, 1) - 128
-    u, v = chroma[..., 0], chroma[..., 1]
-    rgb = np.stack((luma + 1.596 * v, luma - 0.813 * v - 0.391 * u, luma + 2.018 * u), axis=-1)
-    return np.clip(np.rint(rgb), 0, 255).astype(np.uint8)
+    luma = bilinear(self._y, 0)
+    u, v = bilinear(self._u, 1), bilinear(self._v, 1)
+    luma -= 16
+    luma *= 1.164
+    u -= 128
+    v -= 128
+
+    rgb = np.empty((out_h, out_w, 3), np.uint8)
+    for i, channel in enumerate((luma + 1.596 * v, luma - 0.813 * v - 0.391 * u, luma + 2.018 * u)):
+      rgb[..., i] = np.clip(np.rint(channel, out=channel), 0, 255, out=channel)
+    return rgb

@@ -10,7 +10,9 @@ from openpilot.common.constants import CV
 from openpilot.sunnypilot.selfdrive.speed_limit_signs.sign_reader import SignRead
 
 HISTORY_TIME = 2.0  # s, reads this close together count as one sign
-CONFIRM_READS = 2  # one misread must never raise the limit: Assist follows limits of 50 mph and up without asking
+CONFIRM_READS = 5  # other things are misread a few times in a row: Assist follows limits of 50 mph and up without asking
+SURE_CONFIDENCE = 0.95  # two reads this confident are enough, only a sign seen up close gets there
+REFRESH_READS = 2  # to see the active limit again
 FIRST_CONFIDENCE = 0.55  # for the weaker of the two reads when no sign limit is active
 CHANGE_CONFIDENCE = 0.70  # for the weaker of the two reads that replace the active limit
 LOW_SPEED_CHANGE_CONFIDENCE = 0.90  # for a drop from 30 mph or more to below 30
@@ -53,10 +55,12 @@ class SignTracker:
   def _confirmed(self) -> SignRead | None:
     counts = Counter(read.speed_mph for _, read in self._reads)
     speed, count = counts.most_common(1)[0]
-    if count < CONFIRM_READS:
+    if count < REFRESH_READS:
       return None
 
     best, second = sorted((read for _, read in self._reads if read.speed_mph == speed), key=lambda read: -read.confidence)[:2]
+    if speed != self.limit_mph and count < CONFIRM_READS and second.confidence < SURE_CONFIDENCE:
+      return None
     if self.limit_mph in (0, speed):
       return best if second.confidence >= FIRST_CONFIDENCE else None
     if count <= counts[self.limit_mph] or (second.confidence < CHANGE_CONFIDENCE and not best.strong):
