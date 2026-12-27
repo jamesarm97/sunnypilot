@@ -111,7 +111,7 @@ def main():
     heading = gps.bearingDeg if sm.alive["gpsLocationSP"] and gps.hasFix and v_ego >= MIN_SPEED else None
     map_alive = sm.alive["liveMapDataSP"]
     map_limit = map_data.speedLimit if map_alive and map_data.speedLimitValid else 0.
-    tracker.update(v_ego, now - last_update, heading, map_data.roadName if map_alive else "", map_limit)
+    tracker.update(v_ego, now - last_update, heading, map_data.roadName if map_alive else "", map_limit, map_data.speedLimitFromState)
     last_update = now
 
     read, execution_time = None, 0.

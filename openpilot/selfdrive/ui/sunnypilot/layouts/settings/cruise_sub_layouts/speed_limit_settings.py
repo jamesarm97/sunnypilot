@@ -71,6 +71,14 @@ class SpeedLimitSettingsLayout(Widget):
       callback=lambda: self._set_current_panel(PanelType.POLICY)
     )
 
+    self._state_speed_limits = toggle_item_sp(
+      title=lambda: tr("State Speed Limits (South Carolina)"),
+      description=lambda: tr("Use the state's posted limits on state roads when the map has none. A speed sign read by the camera comes first. " +
+                             "Shows no limit in likely school zones, because the data has no times. " +
+                             "After turning this on, stay parked on Wi-Fi for a few minutes."),
+      param="StateSpeedLimits",
+    )
+
     self._speed_limit_offset_type = multiple_button_item_sp(
       title=lambda: tr("Speed Limit Offset"),
       description="",
@@ -115,6 +123,8 @@ class SpeedLimitSettingsLayout(Widget):
       self._speed_limit_mode,
       LineSeparatorSP(40),
       self._source_button,
+      LineSeparatorSP(40),
+      self._state_speed_limits,
       LineSeparatorSP(40),
       self._speed_limit_offset_type,
       self._speed_limit_value_offset,

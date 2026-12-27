@@ -42,8 +42,15 @@ class BaseMapData(ABC):
   def get_current_road_name(self) -> str:
     pass
 
+  def get_fallback_speed_limit(self) -> float:
+    """Used only when the map has no current limit"""
+    return 0.
+
   def publish(self) -> None:
     speed_limit = self.get_current_speed_limit()
+    use_fallback = not MAX_SPEED_LIMIT > speed_limit > 0
+    if use_fallback:
+      speed_limit = self.get_fallback_speed_limit()
     next_speed_limit, next_speed_limit_distance = self.get_next_speed_limit_and_distance()
 
     mapd_sp_send = messaging.new_message('liveMapDataSP')
@@ -52,6 +59,7 @@ class BaseMapData(ABC):
 
     live_map_data.speedLimitValid = bool(MAX_SPEED_LIMIT > speed_limit > 0)
     live_map_data.speedLimit = speed_limit
+    live_map_data.speedLimitFromState = use_fallback and live_map_data.speedLimitValid
     live_map_data.speedLimitAheadValid = bool(MAX_SPEED_LIMIT > next_speed_limit > 0)
     live_map_data.speedLimitAhead = next_speed_limit
     live_map_data.speedLimitAheadDistance = next_speed_limit_distance

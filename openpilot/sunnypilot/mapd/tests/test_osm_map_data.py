@@ -6,6 +6,7 @@ See the LICENSE.md file in the root directory for more details.
 """
 import json
 import platform
+from unittest import mock
 
 import openpilot.cereal.messaging as messaging
 from openpilot.common.params import Params
@@ -64,3 +65,30 @@ class TestOsmMapData(OpenpilotTestCase):
     position = self.read_position()
     self.assertAlmostEqual(position['latitude'], self.LATITUDE, delta=1e-6)
     self.assertAlmostEqual(position['longitude'], self.LONGITUDE, delta=1e-6)
+
+  def published(self):
+    with mock.patch.object(self.map_data, "pm") as pm:
+      self.map_data.publish()
+    return pm.send.call_args.args[1].liveMapDataSP
+
+  def test_state_limit_only_fills_gaps(self):
+    self.map_data.state_limit = 20.
+
+    self.mem_params.put("MapSpeedLimit", 0.0, block=True)
+    data = self.published()
+    self.assertTrue(data.speedLimitValid)
+    self.assertAlmostEqual(data.speedLimit, 20.)
+    self.assertTrue(data.speedLimitFromState)
+
+    self.mem_params.put("MapSpeedLimit", 15.0, block=True)
+    data = self.published()
+    self.assertAlmostEqual(data.speedLimit, 15.)
+    self.assertFalse(data.speedLimitFromState)
+    self.mem_params.remove("MapSpeedLimit")
+
+  def test_state_limit_is_off_by_default(self):
+    self.map_data.params.remove("StateSpeedLimits")
+    self.map_data.state_limit = 20.
+    self.map_data.update_state_limits()
+    self.map_data.tick()
+    self.assertEqual(self.map_data.state_limit, 0.)

@@ -935,6 +935,12 @@
                   ]
                 },
                 {
+                  "key": "StateSpeedLimits",
+                  "widget": "toggle",
+                  "title": "State Speed Limits (South Carolina)",
+                  "description": "Use the state's posted limits on state roads when the map has none. A speed sign read by the camera comes first. Shows no limit in likely school zones, because the data has no times. After turning this on, stay parked on Wi-Fi for a few minutes."
+                },
+                {
                   "key": "SpeedLimitOffsetType",
                   "widget": "multiple_button",
                   "title": "Speed Limit Offset Type",

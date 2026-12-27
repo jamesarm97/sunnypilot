@@ -12,9 +12,9 @@ from openpilot.sunnypilot.selfdrive.speed_limit_signs.sign_tracker import MAX_SI
 DT = 0.1
 
 
-def drive(tracker, meters, heading=0., road="Main Street", map_mph=0, v_ego=20.):
+def drive(tracker, meters, heading=0., road="Main Street", map_mph=0, v_ego=20., from_state=False):
   for _ in range(round(meters / (v_ego * DT))):
-    tracker.update(v_ego, DT, heading, road, map_mph * CV.MPH_TO_MS)
+    tracker.update(v_ego, DT, heading, road, map_mph * CV.MPH_TO_MS, from_state)
 
 
 class TestSignTracker(OpenpilotTestCase):
@@ -125,6 +125,19 @@ class TestSignTracker(OpenpilotTestCase):
     drive(self.tracker, 500, map_mph=50)
     assert self.tracker.limit_mph == 45
     drive(self.tracker, 10, map_mph=65)
+    assert self.tracker.limit_mph == 0
+
+  def test_state_data_never_ends_a_sign(self):
+    drive(self.tracker, 50, map_mph=55, from_state=True)
+    self.see(45)
+    drive(self.tracker, 500, map_mph=55, from_state=True)
+    drive(self.tracker, 500, map_mph=35, from_state=True)
+    assert self.tracker.limit_mph == 45
+
+  def test_school_zone_from_state_data(self):
+    drive(self.tracker, 50, map_mph=40, from_state=True)
+    self.see(20)
+    drive(self.tracker, SCHOOL_ZONE_DISTANCE + 50, map_mph=40, from_state=True)
     assert self.tracker.limit_mph == 0
 
   def test_map_catching_up_with_the_sign(self):

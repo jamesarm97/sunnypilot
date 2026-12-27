@@ -135,7 +135,10 @@ class MapsLayoutMici(NavScroller):
 
   def _limit_text(self) -> str:
     data = self._map_data()
-    return self._format_speed(data.speedLimit) if data.speedLimitValid else tr("none for this road")
+    if not data.speedLimitValid:
+      return tr("none for this road")
+    limit = self._format_speed(data.speedLimit)
+    return f"{limit}  |  {tr('state data')}" if data.speedLimitFromState else limit
 
   def _next_limit_text(self) -> str:
     data = self._map_data()

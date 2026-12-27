@@ -85,8 +85,9 @@ class SignTracker:
     self.distance = 0.
     self._road_name, self._map_limit = "", 0.
 
-  def update(self, v_ego: float, dt: float, heading: float | None, road_name: str, map_limit: float) -> None:
-    """Call at a steady rate. heading is degrees or None when unknown, map_limit is m/s or 0 when unknown."""
+  def update(self, v_ego: float, dt: float, heading: float | None, road_name: str, map_limit: float, from_state: bool = False) -> None:
+    """Call at a steady rate. heading is degrees or None when unknown, map_limit is m/s or 0 when unknown.
+    from_state means map_limit is the state's data, which helps to recognize a school zone but never ends a sign."""
     step = max(v_ego, 0.) * dt
     self._odometer += step
     self.distance += step
@@ -101,6 +102,8 @@ class SignTracker:
     if self.limit_mph == 0:
       self._map_limit = map_limit
       return
+    if from_state:
+      map_limit = 0.
 
     turned = heading is not None and any(angle_change(heading, old) > TURN_ANGLE for _, old in self._headings)
     new_road = bool(road_name and self._road_name and road_name != self._road_name)

@@ -234,6 +234,10 @@ class SpeedLimitResolver:
 
     self._get_from_sign(sm)
 
+    # a sign is newer than the state's data, which only fills gaps in the map
+    if self.limit_solutions[SpeedLimitSource.sign] > 0. and self._ahead_limit == 0. and sm['liveMapDataSP'].speedLimitFromState:
+      self._reset_limit_sources(SpeedLimitSource.map)
+
     source = self._get_source_solution_according_to_policy()
     if self.limit_solutions[SpeedLimitSource.sign] > 0. and (self.sign_mode == SignMode.prefer_signs or source == SpeedLimitSource.none):
       source = SpeedLimitSource.sign

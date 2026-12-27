@@ -37,6 +37,12 @@ class DrivingLayoutMici(NavScroller):
                                                     "Tells the car it is stopping at 2.7 mph (4 km/h) instead of 0.7 mph,\n" +
                                                     "so it keeps braking to a stop. Be ready to brake.")
     early_stop_toggle.set_visible(lambda: ui_state.CP is not None and VolkswagenStopRequest.supports(ui_state.CP))
+    state_speed_limits_toggle = BigParamControl("state speed limits", "StateSpeedLimits",
+                                                description="For South Carolina.\n" +
+                                                            "Uses the state's posted limits on state roads when the map has none.\n" +
+                                                            "A speed sign read by the camera comes first.\n" +
+                                                            "Shows no limit in likely school zones, because the data has no times.\n" +
+                                                            "After turning this on, stay parked on Wi-Fi for a few minutes.")
     ldw_toggle = BigParamControl("lane departure warnings", "IsLdwEnabled",
                                  description="Warn when you drift across a detected lane line.\n" +
                                              "Only above 31 mph (50 km/h), with no turn signal.")
@@ -52,6 +58,7 @@ class DrivingLayoutMici(NavScroller):
       self._model_stop_offset,
       self._initial_cruise_speed,
       self._speed_limit_signs,
+      state_speed_limits_toggle,
       self._speed_limit_coast_toggle,
       self._speed_limit_coast_distance,
       self._speed_limit_confirm_tone,
@@ -63,6 +70,7 @@ class DrivingLayoutMici(NavScroller):
 
     # Toggle lists
     self._refresh_toggles = (
+      ("StateSpeedLimits", state_speed_limits_toggle),
       ("IsLdwEnabled", ldw_toggle),
       ("VolkswagenEarlyStopRequest", early_stop_toggle),
       ("AlwaysOnDM", always_on_dm_toggle),
