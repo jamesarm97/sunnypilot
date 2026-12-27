@@ -8,6 +8,8 @@ from enum import IntEnum
 
 from openpilot.selfdrive.ui.sunnypilot.layouts.settings.cruise_sub_layouts.speed_limit_settings import SpeedLimitSettingsLayout
 from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.sunnypilot.selfdrive.controls.lib.stop_distance import (LEAD_STOP_DISTANCE_MAX, LEAD_STOP_DISTANCE_MIN, MODEL_STOP_OFFSET_MAX,
+                                                                         MODEL_STOP_OFFSET_MIN)
 from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.sunnypilot.widgets.list_view import toggle_item_sp, option_item_sp, simple_button_item_sp
 from openpilot.system.ui.widgets import Widget
@@ -76,6 +78,22 @@ class CruiseLayout(Widget):
       min_value=1, max_value=3, value_change_step=1,
       inline=True)
 
+    self.lead_stop_distance = option_item_sp(
+      title=lambda: tr("Stopping Distance Behind Cars"),
+      description=lambda: tr("Gap to aim for behind a stopped car. The minimum is the stock distance. The same extra gap is kept while following."),
+      param="LeadStopDistance",
+      min_value=LEAD_STOP_DISTANCE_MIN, max_value=LEAD_STOP_DISTANCE_MAX, value_change_step=1,
+      label_callback=lambda value: f"{value} " + tr("m"),
+      inline=True)
+
+    self.model_stop_offset = option_item_sp(
+      title=lambda: tr("Stop Earlier at Lights and Signs"),
+      description=lambda: tr("Experimental. How far before the driving model's own stopping point to stop, when no car is ahead. 0 is stock."),
+      param="ModelStopOffset",
+      min_value=MODEL_STOP_OFFSET_MIN, max_value=MODEL_STOP_OFFSET_MAX, value_change_step=1,
+      label_callback=lambda value: f"{value} " + tr("m"),
+      inline=True)
+
     self.sla_settings_button = simple_button_item_sp(
       button_text=lambda: tr("Speed Limit"),
       button_width=800,
@@ -89,6 +107,8 @@ class CruiseLayout(Widget):
       self.custom_acc_toggle,
       self.custom_acc_short_increment,
       self.custom_acc_long_increment,
+      self.lead_stop_distance,
+      self.model_stop_offset,
       self.sla_settings_button,
     ]
     return items
@@ -152,6 +172,9 @@ class CruiseLayout(Widget):
       has_icbm = has_long = False
       self.icbm_toggle.action_item.set_enabled(False)
       self.icbm_toggle.set_description(tr(ONROAD_ONLY_DESCRIPTION))
+
+    self.lead_stop_distance.action_item.set_enabled(has_long)
+    self.model_stop_offset.action_item.set_enabled(has_long)
 
     show_custom_acc_desc = False
 
