@@ -905,6 +905,36 @@
                       "value": 0
                     }
                   ]
+                },
+                {
+                  "key": "SpeedLimitConfirmTone",
+                  "widget": "toggle",
+                  "title": "Louder Confirmation Tone",
+                  "description": "Play three louder beeps when Speed Limit Assist asks you to confirm a speed limit, even in Quiet Mode. When off, one soft tone plays, and none in Quiet Mode.",
+                  "visibility": [
+                    {
+                      "type": "any",
+                      "conditions": [
+                        {
+                          "type": "capability",
+                          "field": "has_longitudinal_control",
+                          "equals": true
+                        },
+                        {
+                          "type": "capability",
+                          "field": "has_icbm",
+                          "equals": true
+                        }
+                      ]
+                    }
+                  ],
+                  "enablement": [
+                    {
+                      "type": "param",
+                      "key": "SpeedLimitMode",
+                      "equals": 3
+                    }
+                  ]
                 }
               ]
             }

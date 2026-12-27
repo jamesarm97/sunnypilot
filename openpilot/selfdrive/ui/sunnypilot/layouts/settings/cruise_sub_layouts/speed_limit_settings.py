@@ -14,7 +14,7 @@ from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.common import Mode 
 from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.common import OffsetType as SpeedLimitOffsetType
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.sunnypilot.widgets import get_highlighted_description
-from openpilot.system.ui.sunnypilot.widgets.list_view import multiple_button_item_sp, option_item_sp, simple_button_item_sp, LineSeparatorSP
+from openpilot.system.ui.sunnypilot.widgets.list_view import multiple_button_item_sp, option_item_sp, simple_button_item_sp, toggle_item_sp, LineSeparatorSP
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.network import NavButton
 from openpilot.system.ui.widgets.scroller_tici import Scroller
@@ -86,13 +86,22 @@ class SpeedLimitSettingsLayout(Widget):
       label_callback=self._get_offset_label,
     )
 
+    self._confirm_tone = toggle_item_sp(
+      title=lambda: tr("Louder Confirmation Tone"),
+      description=lambda: tr("Play three louder beeps when Speed Limit Assist asks you to confirm a speed limit, even in Quiet Mode. " +
+                             "When off, one soft tone plays, and none in Quiet Mode."),
+      param="SpeedLimitConfirmTone",
+    )
+
     items = [
       self._speed_limit_mode,
       LineSeparatorSP(40),
       self._source_button,
       LineSeparatorSP(40),
       self._speed_limit_offset_type,
-      self._speed_limit_value_offset
+      self._speed_limit_value_offset,
+      LineSeparatorSP(40),
+      self._confirm_tone,
     ]
     return items
 
@@ -156,6 +165,8 @@ class SpeedLimitSettingsLayout(Widget):
 
     offset_type = ui_state.params.get("SpeedLimitOffsetType", return_default=True)
     self._speed_limit_value_offset.set_visible(offset_type != int(SpeedLimitOffsetType.off))
+
+    self._confirm_tone.action_item.set_enabled(sla_available and speed_limit_mode_param == int(SpeedLimitMode.assist))
 
   def _render(self, rect):
     if self._current_panel == PanelType.POLICY:
