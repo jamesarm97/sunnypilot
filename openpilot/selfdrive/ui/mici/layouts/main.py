@@ -87,6 +87,7 @@ class MiciMainLayout(Scroller):
 
     device.add_interactive_timeout_callback(self._on_interactive_timeout)
     ui_state.add_on_body_changed_callbacks(self._on_body_changed)
+    ui_state.add_distance_button_hold_callback(self._on_bookmark_clicked)
 
   def _scroll_to(self, layout: Widget):
     layout_x = int(layout.rect.x)
