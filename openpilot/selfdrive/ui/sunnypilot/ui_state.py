@@ -36,6 +36,7 @@ class UIStateSP:
   chestnut_active: bool | None
   chestnut_loading: bool
   is_offroad: Callable[[], bool]
+  sm: messaging.SubMaster
 
   def __init__(self):
     self.params = Params()
@@ -75,11 +76,30 @@ class UIStateSP:
     self.torque_override_enabled: bool = False
     self._sp_initialized: bool = False
 
+    self._distance_button_hold_callbacks: list[Callable[[], None]] = []
+    self._distance_button_hold_count: int | None = None
+
+  def add_distance_button_hold_callback(self, callback: Callable[[], None]) -> None:
+    self._distance_button_hold_callbacks.append(callback)
+
   def update(self) -> None:
     if self.sunnylink_enabled:
       self.sunnylink_state.start()
     else:
       self.sunnylink_state.stop()
+
+    self._update_distance_button_hold()
+
+  def _update_distance_button_hold(self) -> None:
+    if not self.sm.updated["selfdriveStateSP"]:
+      return
+
+    # The count starts over with selfdrived on each drive, so only an increase is a new hold
+    count = self.sm["selfdriveStateSP"].distanceButtonHoldCount
+    if self._distance_button_hold_count is not None and count > self._distance_button_hold_count:
+      for callback in self._distance_button_hold_callbacks:
+        callback()
+    self._distance_button_hold_count = count
 
   def onroad_brightness_handle_alerts(self, _ui_state, alert):
     if not _ui_state.received_since_started("carState"):
