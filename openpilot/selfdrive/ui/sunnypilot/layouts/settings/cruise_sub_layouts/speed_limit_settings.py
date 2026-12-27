@@ -9,12 +9,14 @@ from enum import IntEnum
 
 import raylib_nb as rl
 from openpilot.selfdrive.ui.sunnypilot.layouts.settings.cruise_sub_layouts.speed_limit_policy import SpeedLimitPolicyLayout
+from openpilot.selfdrive.ui.sunnypilot.speed_limit_coast import format_coast_distance
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.common import Mode as SpeedLimitMode
 from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.common import OffsetType as SpeedLimitOffsetType
+from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.speed_limit_coast import COAST_DISTANCE_MAX, COAST_DISTANCE_MIN, COAST_DISTANCE_STEP
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.sunnypilot.widgets import get_highlighted_description
-from openpilot.system.ui.sunnypilot.widgets.list_view import multiple_button_item_sp, option_item_sp, simple_button_item_sp, LineSeparatorSP
+from openpilot.system.ui.sunnypilot.widgets.list_view import multiple_button_item_sp, option_item_sp, simple_button_item_sp, toggle_item_sp, LineSeparatorSP
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.network import NavButton
 from openpilot.system.ui.widgets.scroller_tici import Scroller
@@ -86,13 +88,32 @@ class SpeedLimitSettingsLayout(Widget):
       label_callback=self._get_offset_label,
     )
 
+    self._coast_toggle = toggle_item_sp(
+      title=lambda: tr("Coast Before Slowing"),
+      description=lambda: tr("Coast for a set distance before braking when Speed Limit Assist follows a lower speed limit. " +
+                             "Braking for cars ahead, stops, and curves is unchanged."),
+      param="SpeedLimitCoastEnabled",
+    )
+
+    self._coast_distance = option_item_sp(
+      title=lambda: tr("Coast Distance"),
+      param="SpeedLimitCoastDistance",
+      min_value=COAST_DISTANCE_MIN,
+      max_value=COAST_DISTANCE_MAX,
+      value_change_step=COAST_DISTANCE_STEP,
+      label_callback=format_coast_distance,
+    )
+
     items = [
       self._speed_limit_mode,
       LineSeparatorSP(40),
       self._source_button,
       LineSeparatorSP(40),
       self._speed_limit_offset_type,
-      self._speed_limit_value_offset
+      self._speed_limit_value_offset,
+      LineSeparatorSP(40),
+      self._coast_toggle,
+      self._coast_distance,
     ]
     return items
 
@@ -156,6 +177,11 @@ class SpeedLimitSettingsLayout(Widget):
 
     offset_type = ui_state.params.get("SpeedLimitOffsetType", return_default=True)
     self._speed_limit_value_offset.set_visible(offset_type != int(SpeedLimitOffsetType.off))
+
+    coast_available = sla_available and ui_state.has_longitudinal_control and speed_limit_mode_param == int(SpeedLimitMode.assist)
+    self._coast_toggle.action_item.set_enabled(coast_available)
+    self._coast_distance.action_item.set_enabled(coast_available)
+    self._coast_distance.set_visible(ui_state.params.get_bool("SpeedLimitCoastEnabled"))
 
   def _render(self, rect):
     if self._current_panel == PanelType.POLICY:
