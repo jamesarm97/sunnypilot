@@ -22,6 +22,7 @@ ONNX_DIR = Path(__file__).resolve().parent / "models"
 COMPILE_SCRIPT = Path(__file__).resolve().parent / "compile_model.py"
 MODELS = ("detector", "classifier")
 COMPILE_TIMEOUT = 600  # s
+SCALED = (np.arange(256) / 255.).astype(np.float32)  # pixel value to model input
 
 # Same flags as selfdrive/modeld/SConscript, but not FLOAT16: with it the number reader reads other things as 55 or 65
 COMPILE_ENV = {"DEV": "QCOM", "IMAGE": "1", "FLOAT16": "0", "NOLOCALS": "1", "JIT_BATCH_SIZE": "0", "OPENPILOT_HACKS": "1"} \
@@ -93,7 +94,7 @@ class SignModel:
                      for key, (out_shape, out_dtype, out_device) in artifact["output_specs"].items()}
 
   def __call__(self, rgb: np.ndarray) -> np.ndarray:
-    self._host[0] = rgb.transpose(2, 0, 1) / 255.
+    self._host[0] = SCALED[rgb.transpose(2, 0, 1)]
     tensor, = self._input.values()
     tensor._buffer().copy_from(self._host_buffer)
     self._run(output_buffers=self._outputs, **self._input)

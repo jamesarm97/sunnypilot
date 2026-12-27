@@ -45,7 +45,6 @@ CROPS = (
 SUPPORT_BONUS = 0.06
 WHITE_SIGN_BONUS = 0.05
 NOT_WHITE_PENALTY = 0.03
-GOOD_ENOUGH = 0.65  # stop looking at other boxes
 
 
 @dataclass(frozen=True)
@@ -180,7 +179,7 @@ class SignReader:
       return None
     return speed, confidence
 
-  def _read_box(self, region: Nv12Region, found: float, box: tuple[int, int, int, int]) -> tuple[float, SignRead] | None:
+  def _read_box(self, region: Nv12Region, found: float, box: tuple[int, int, int, int]) -> SignRead | None:
     x1, y1, x2, y2 = box
     w, h = x2 - x1, y2 - y1
     small = w < SMALL_BOX_WIDTH or h < SMALL_BOX_HEIGHT
@@ -239,23 +238,18 @@ class SignReader:
           speed, vote = other, votes[other]
 
     strong = vote.strong >= 2
-    score = min(vote.best * 0.72 + found * 0.24 + (vote.count - 1) * SUPPORT_BONUS, 0.95)
-    confidence = score
+    confidence = min(vote.best * 0.72 + found * 0.24 + (vote.count - 1) * SUPPORT_BONUS, 0.95)
     if small:
       if (vote.white == 0 and vote.far < 2) or vote.count < 2 or vote.best < 0.90:
         return None
       strong = strong or (vote.far >= 3 and found >= 0.60 and vote.best >= 0.995)
-      confidence = min(score, 0.74 if strong else 0.64)
-      if vote.far < 2:
-        score = confidence
-    return score, SignRead(speed, confidence, strong, box)
+      confidence = min(confidence, 0.74 if strong else 0.64)
+    return SignRead(speed, confidence, strong, box)
 
   def read(self, region: Nv12Region) -> SignRead | None:
-    best_score, best = 0., None
+    # The first box that can be read is enough: the others are mostly the same sign, and each takes three more model runs
     for found, box in self._find_boxes(region):
-      result = self._read_box(region, found, box)
-      if result is not None and result[0] > best_score:
-        best_score, best = result
-      if best is not None and best.confidence >= GOOD_ENOUGH:
-        break
-    return best if best is not None and best.speed_mph <= MAX_SPEED_MPH else None
+      read = self._read_box(region, found, box)
+      if read is not None:
+        return read if read.speed_mph <= MAX_SPEED_MPH else None
+    return None
