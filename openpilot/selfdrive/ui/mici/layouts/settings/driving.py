@@ -21,6 +21,11 @@ class DrivingLayoutMici(NavScroller):
                                                                "Use the steering wheel distance button on supported cars.")
     self._initial_cruise_speed = InitialCruiseSpeedButton()
     self._initial_cruise_speed.set_visible(lambda: ui_state.CP is not None and ui_state.has_longitudinal_control and not ui_state.CP.pcmCruise)
+    state_speed_limits_toggle = BigParamControl("state speed limits", "StateSpeedLimits",
+                                                description="For South Carolina.\n" +
+                                                            "Uses the state's posted limits on state roads when the map has none.\n" +
+                                                            "Shows no limit in likely school zones, because the data has no times.\n" +
+                                                            "After turning this on, stay parked on Wi-Fi for a few minutes.")
     ldw_toggle = BigParamControl("lane departure warnings", "IsLdwEnabled",
                                  description="Warn when you drift across a detected lane line.\n" +
                                              "Only above 31 mph (50 km/h), with no turn signal.")
@@ -33,6 +38,7 @@ class DrivingLayoutMici(NavScroller):
     self._scroller.add_widgets([
       self._personality_toggle,
       self._initial_cruise_speed,
+      state_speed_limits_toggle,
       always_on_dm_toggle,
       ldw_toggle,
       enable_openpilot,
@@ -40,6 +46,7 @@ class DrivingLayoutMici(NavScroller):
 
     # Toggle lists
     self._refresh_toggles = (
+      ("StateSpeedLimits", state_speed_limits_toggle),
       ("IsLdwEnabled", ldw_toggle),
       ("AlwaysOnDM", always_on_dm_toggle),
       ("OpenpilotEnabledToggle", enable_openpilot),

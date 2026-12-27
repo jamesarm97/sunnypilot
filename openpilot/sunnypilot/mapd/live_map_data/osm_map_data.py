@@ -9,6 +9,7 @@ import platform
 
 from openpilot.common.params import Params
 from openpilot.sunnypilot.mapd.live_map_data.base_map_data import BaseMapData
+from openpilot.sunnypilot.mapd.state_speed_limits import StateSpeedLimits
 from openpilot.sunnypilot.navd.helpers import Coordinate
 
 
@@ -17,9 +18,32 @@ class OsmMapData(BaseMapData):
     super().__init__()
     self.mem_params = Params("/dev/shm/params") if platform.system() != "Darwin" else self.params
 
+    self.state_limits = StateSpeedLimits()
+    self.state_limits_enabled = False
+    self.state_limit = 0.
+
+  def update_state_limits(self) -> None:
+    self.state_limits_enabled = self.params.get_bool("StateSpeedLimits")
+    if not self.state_limits_enabled:
+      return
+    # download only while parked
+    self.state_limits.update_data(can_download=self.params.get_bool("IsOffroad") and not self.params.get_bool("NetworkMetered"))
+
+  def _update_state_limit(self, location) -> None:
+    if not self.state_limits_enabled:
+      self.state_limits.reset()
+      self.state_limit = 0.
+      return
+    self.state_limit = self.state_limits.update(self.localizer_valid, location.latitude, location.longitude, location.bearingDeg,
+                                                location.speed, location.horizontalAccuracy)
+
+  def get_fallback_speed_limit(self) -> float:
+    return self.state_limit
+
   def update_location(self) -> None:
     location = self.sm['gpsLocationSP']
     self.localizer_valid = self.sm.valid['gpsLocationSP'] and location.hasFix
+    self._update_state_limit(location)
 
     if self.localizer_valid:
       self.last_bearing = location.bearingDeg

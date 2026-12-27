@@ -150,6 +150,7 @@ def main_thread():
       params.remove("Mapd_ClearCache")
 
     update_osm_db()
+    live_map_sp.update_state_limits()
     live_map_sp.tick()
     rk.keep_time()
 
