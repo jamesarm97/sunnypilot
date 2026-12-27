@@ -283,6 +283,8 @@ struct LongitudinalPlanSP @0xf35cc4560bbf6ec2 {
       active @2 :Bool;
       vTarget @3 :Float32;
       aTarget @4 :Float32;
+      coasting @5 :Bool; # Coasting before braking for a lower speed limit.
+      coastDistanceRemaining @6 :Float32; # m
     }
 
     enum Source {
