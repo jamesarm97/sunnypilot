@@ -19,11 +19,12 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.sunnypilot.modeld_v2.helpers import tinygrad_identity
 
 ONNX_DIR = Path(__file__).resolve().parent / "models"
+COMPILE_SCRIPT = Path(__file__).resolve().parent / "compile_model.py"
 MODELS = ("detector", "classifier")
 COMPILE_TIMEOUT = 600  # s
 
-# Same flags as selfdrive/modeld/SConscript
-COMPILE_ENV = {"DEV": "QCOM", "IMAGE": "1", "FLOAT16": "1", "NOLOCALS": "1", "JIT_BATCH_SIZE": "0", "OPENPILOT_HACKS": "1"} \
+# Same flags as selfdrive/modeld/SConscript, but not FLOAT16: with it the number reader reads other things as 55 or 65
+COMPILE_ENV = {"DEV": "QCOM", "IMAGE": "1", "FLOAT16": "0", "NOLOCALS": "1", "JIT_BATCH_SIZE": "0", "OPENPILOT_HACKS": "1"} \
               if AGNOS else {"DEV": "CPU:LLVM"}
 
 # The driving models use 8. A higher number means the GPU serves them first.
@@ -36,6 +37,7 @@ def cache_dir() -> Path:
 
 def compiled_path(name: str) -> Path:
   digest = hashlib.sha256(f"{tinygrad_identity()}{sorted(COMPILE_ENV.items())}".encode())
+  digest.update(COMPILE_SCRIPT.read_bytes())
   digest.update((ONNX_DIR / f"{name}.onnx").read_bytes())
   return cache_dir() / f"{name}-{digest.hexdigest()[:16]}.pkl"
 
@@ -53,9 +55,8 @@ def compile_missing() -> bool:
     if path.is_file():
       continue
     partial = path.with_suffix(".tmp")
-    env = os.environ | COMPILE_ENV | {"PYTHONPATH": os.path.join(BASEDIR, "tinygrad_repo")}
-    script = os.path.join(BASEDIR, "tinygrad_repo/examples/openpilot/compile_onnx.py")
-    command = [sys.executable, script, str(ONNX_DIR / f"{name}.onnx"), str(partial), "--out-of-band", "--benchmark-runs", "1"]
+    env = os.environ | COMPILE_ENV | {"PYTHONPATH": os.pathsep.join((BASEDIR, os.path.join(BASEDIR, "tinygrad_repo")))}
+    command = [sys.executable, str(COMPILE_SCRIPT), str(ONNX_DIR / f"{name}.onnx"), str(partial), "--out-of-band", "--benchmark-runs", "1"]
     try:
       result = subprocess.run(command, cwd=folder, env=env, capture_output=True, text=True, timeout=COMPILE_TIMEOUT)
     except subprocess.TimeoutExpired:
