@@ -35,6 +35,10 @@ if HARDWARE.get_device_type() == "tizi":
 AudibleAlert = log.SelfdriveState.AudibleAlert
 AudibleAlertSP = custom.SelfdriveStateSP.AudibleAlert
 
+# sunnypilot: optional louder, repeated tone for the prompt to confirm a speed limit
+SPEED_LIMIT_CONFIRM_ALERT = AudibleAlertSP.promptSingleLow
+SPEED_LIMIT_CONFIRM_PLAY_COUNT = 3
+SPEED_LIMIT_CONFIRM_GAIN = 2.0
 
 sound_list_sp: dict[int, tuple[str, int | None, float]] = {
   # AudibleAlertSP, file name, play count (none for infinite)
@@ -78,6 +82,7 @@ def check_selfdrive_timeout_alert(sm):
 class Soundd(QuietMode):
   def __init__(self):
     super().__init__()
+    self.speed_limit_confirm_tone = self.params.get_bool("SpeedLimitConfirmTone")
 
     self.load_sounds()
 
@@ -108,12 +113,23 @@ class Soundd(QuietMode):
         length = wavefile.getnframes()
         self.loaded_sounds[sound] = np.frombuffer(wavefile.readframes(length), dtype=np.int16).astype(np.float32) / (2**16/2)
 
+  def load_param(self) -> None:
+    super().load_param()
+    if self._frame % 50 == 0:  # 2.5 seconds
+      self.speed_limit_confirm_tone = self.params.get_bool("SpeedLimitConfirmTone")
+
   def get_sound_data(self, frames): # get "frames" worth of data from the current alert sound, looping when required
 
     ret = np.zeros(frames, dtype=np.float32)
+    volume = self.current_volume
+    speed_limit_confirm = self.speed_limit_confirm_tone and self.current_alert == SPEED_LIMIT_CONFIRM_ALERT
 
-    if self.should_play_sound(self.current_alert):
+    # the speed limit confirm tone is opt-in, so it also plays in Quiet Mode
+    if speed_limit_confirm or self.should_play_sound(self.current_alert):
       num_loops = sound_list[self.current_alert][1]
+      if speed_limit_confirm:
+        num_loops = SPEED_LIMIT_CONFIRM_PLAY_COUNT
+        volume = min(volume * SPEED_LIMIT_CONFIRM_GAIN, MAX_VOLUME)
       sound_data = self.loaded_sounds[self.current_alert]
       written_frames = 0
 
@@ -133,7 +149,7 @@ class Soundd(QuietMode):
           self.pending_stop = False
           break
 
-    return ret * self.current_volume
+    return ret * volume
 
   def callback(self, data_out: np.ndarray, frames: int, time, status) -> None:
     if status:

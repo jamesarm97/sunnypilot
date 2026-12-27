@@ -7,6 +7,7 @@ from openpilot.selfdrive.ui.layouts.settings.common import restart_needed_callba
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.mici.layouts.settings.initial_cruise_speed import InitialCruiseSpeedButton
 from openpilot.selfdrive.ui.sunnypilot.mici.widgets.speed_limit_coast import SpeedLimitCoastDistanceButton, SpeedLimitCoastToggle
+from openpilot.selfdrive.ui.sunnypilot.mici.widgets.speed_limit_confirm_tone import SpeedLimitConfirmToneToggle
 
 PERSONALITY_TO_INT = log.LongitudinalPersonality.schema.enumerants
 
@@ -24,6 +25,7 @@ class DrivingLayoutMici(NavScroller):
     self._initial_cruise_speed.set_visible(lambda: ui_state.CP is not None and ui_state.has_longitudinal_control and not ui_state.CP.pcmCruise)
     self._speed_limit_coast_toggle = SpeedLimitCoastToggle()
     self._speed_limit_coast_distance = SpeedLimitCoastDistanceButton()
+    self._speed_limit_confirm_tone = SpeedLimitConfirmToneToggle()
     ldw_toggle = BigParamControl("lane departure warnings", "IsLdwEnabled",
                                  description="Warn when you drift across a detected lane line.\n" +
                                              "Only above 31 mph (50 km/h), with no turn signal.")
@@ -38,6 +40,7 @@ class DrivingLayoutMici(NavScroller):
       self._initial_cruise_speed,
       self._speed_limit_coast_toggle,
       self._speed_limit_coast_distance,
+      self._speed_limit_confirm_tone,
       always_on_dm_toggle,
       ldw_toggle,
       enable_openpilot,
@@ -77,6 +80,7 @@ class DrivingLayoutMici(NavScroller):
     self._initial_cruise_speed.refresh()
     self._speed_limit_coast_toggle.refresh()
     self._speed_limit_coast_distance.refresh()
+    self._speed_limit_confirm_tone.refresh()
 
     if ui_state.CP is not None:
       self._personality_toggle.set_visible(ui_state.has_longitudinal_control)

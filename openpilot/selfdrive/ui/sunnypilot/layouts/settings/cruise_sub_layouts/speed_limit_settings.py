@@ -104,6 +104,13 @@ class SpeedLimitSettingsLayout(Widget):
       label_callback=format_coast_distance,
     )
 
+    self._confirm_tone = toggle_item_sp(
+      title=lambda: tr("Louder Confirmation Tone"),
+      description=lambda: tr("Play three louder beeps when Speed Limit Assist asks you to confirm a speed limit, even in Quiet Mode. " +
+                             "When off, one soft tone plays, and none in Quiet Mode."),
+      param="SpeedLimitConfirmTone",
+    )
+
     items = [
       self._speed_limit_mode,
       LineSeparatorSP(40),
@@ -114,6 +121,7 @@ class SpeedLimitSettingsLayout(Widget):
       LineSeparatorSP(40),
       self._coast_toggle,
       self._coast_distance,
+      self._confirm_tone,
     ]
     return items
 
@@ -182,6 +190,7 @@ class SpeedLimitSettingsLayout(Widget):
     self._coast_toggle.action_item.set_enabled(coast_available)
     self._coast_distance.action_item.set_enabled(coast_available)
     self._coast_distance.set_visible(ui_state.params.get_bool("SpeedLimitCoastEnabled"))
+    self._confirm_tone.action_item.set_enabled(sla_available and speed_limit_mode_param == int(SpeedLimitMode.assist))
 
   def _render(self, rect):
     if self._current_panel == PanelType.POLICY:
