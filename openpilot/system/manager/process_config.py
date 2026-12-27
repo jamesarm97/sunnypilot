@@ -12,6 +12,7 @@ from openpilot.common.hardware.hw import Paths
 from openpilot.sunnypilot.mapd.mapd_manager import MAPD_PATH
 
 from openpilot.sunnypilot.models.helpers import get_active_model_runner
+from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.common import SignMode
 from openpilot.sunnypilot.sunnylink.utils import sunnylink_need_register, sunnylink_ready, use_sunnylink_uploader
 
 WEBCAM = os.getenv("USE_WEBCAM") is not None
@@ -97,6 +98,10 @@ def is_stock_model(started, params, CP: car.CarParams) -> bool:
 def mapd_ready(started: bool, params: Params, CP: car.CarParams) -> bool:
   return bool(os.path.exists(Paths.mapd_root()))
 
+def read_speed_signs(started: bool, params: Params, CP: car.CarParams) -> bool:
+  # The reader only knows US signs in mph
+  return params.get("SpeedLimitSignMode", return_default=True) != SignMode.off and not params.get_bool("IsMetric")
+
 def uploader_ready(started: bool, params: Params, CP: car.CarParams) -> bool:
   if not params.get_bool("OnroadUploads"):
     return only_offroad(started, params, CP)
@@ -181,6 +186,10 @@ procs += [
   # mapd
   NativeProcess("mapd", Paths.mapd_root(), ["bash", "-c", f"{MAPD_PATH} > /dev/null 2>&1"], mapd_ready),
   PythonProcess("mapd_manager", "openpilot.sunnypilot.mapd.mapd_manager", always_run),
+
+  # speed limit signs
+  PythonProcess("signreaderd", "openpilot.sunnypilot.selfdrive.speed_limit_signs.signreaderd", and_(only_onroad, read_speed_signs)),
+  PythonProcess("prepare_sign_models", "openpilot.sunnypilot.selfdrive.speed_limit_signs.prepare_models", and_(only_offroad, read_speed_signs)),
 
   PythonProcess("gps_fuser", "openpilot.sunnypilot.selfdrive.locationd.gps_fuser", only_onroad),
 ]

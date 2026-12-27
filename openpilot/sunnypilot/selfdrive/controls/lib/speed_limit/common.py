@@ -16,6 +16,12 @@ class Policy(IntEnumBase):
   combined = 4
 
 
+class SignMode(IntEnumBase):
+  off = 0
+  fill_gaps = 1
+  prefer_signs = 2
+
+
 class OffsetType(IntEnumBase):
   off = 0
   fixed = 1

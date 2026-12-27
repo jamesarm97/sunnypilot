@@ -1,0 +1,2 @@
+# keep the sign models in git: the fork cannot push to sunnypilot's LFS store
+models/*.onnx -filter -diff -merge -text
