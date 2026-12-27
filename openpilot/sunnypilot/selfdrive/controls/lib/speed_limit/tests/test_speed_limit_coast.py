@@ -35,6 +35,7 @@ CONFIRM_TIME = 0.5  # s from the lower limit to the driver confirming it
 class FakeSubMaster(messaging.SubMaster):
   def __init__(self, data):
     self.data = data
+    self.logMonoTime = dict.fromkeys(data, 0)
 
   def all_checks(self, service_list=None):
     return True
@@ -75,6 +76,8 @@ class Drive:
     self.enabled = True
     self.force_decel = False
     self.log = []
+    self.map_data = custom.LiveMapDataSP()
+    self.map_age = 0.
 
   @property
   def coast(self):
@@ -122,9 +125,11 @@ class Drive:
       'vehicleParameters': log.VehicleParameters(),
       'carControl': car.CarControl(enabled=self.enabled, orientationNED=[0., self.pitch, 0.]),
       'carStateSP': custom.CarStateSP(speedLimit=self.limit),
-      'liveMapDataSP': custom.LiveMapDataSP(),
-      'gpsLocation': log.GpsLocationData(),
+      'liveMapDataSP': self.map_data,
+      'gpsLocation': log.GpsLocationData(unixTimestampMillis=1798000000000),
     })
+    sm.logMonoTime['carState'] = int(1e12)
+    sm.logMonoTime['liveMapDataSP'] = int(1e12 - self.map_age * 1e9)
     self.planner.sla.update_buttons(self.release_toggle)
     self.planner.update(sm)
     self.planner.publish_longitudinal_plan_sp(sm, self.pm)

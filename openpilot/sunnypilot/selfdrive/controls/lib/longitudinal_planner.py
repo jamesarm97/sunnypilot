@@ -70,6 +70,7 @@ class LongitudinalPlannerSP:
     self.scc.update(sm, long_enabled, long_override, v_ego, a_ego, v_cruise)
 
     # Speed Limit Resolver
+    self.resolver.coast_distance = self.speed_limit_coast.distance if self.speed_limit_coast.enabled else 0.
     self.resolver.update(v_ego, sm)
 
     # Speed Limit Assist
