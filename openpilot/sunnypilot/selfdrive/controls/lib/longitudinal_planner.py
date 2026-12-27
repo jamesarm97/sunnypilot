@@ -13,6 +13,7 @@ from openpilot.selfdrive.controls.lib.curve_speed import CurveSpeed
 from openpilot.sunnypilot.selfdrive.controls.lib.e2e_alerts_helper import E2EAlertsHelper
 from openpilot.sunnypilot.selfdrive.controls.lib.smart_cruise_control.smart_cruise_control import SmartCruiseControl
 from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.speed_limit_assist import SpeedLimitAssist
+from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.speed_limit_coast import SpeedLimitCoast
 from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.speed_limit_resolver import SpeedLimitResolver
 from openpilot.sunnypilot.selfdrive.controls.lib.stop_hold import StopHold
 from openpilot.sunnypilot.selfdrive.selfdrived.events import EventsSP
@@ -38,6 +39,7 @@ class LongitudinalPlannerSP:
     self.scc = SmartCruiseControl()
     self.resolver = SpeedLimitResolver()
     self.sla = SpeedLimitAssist(CP, CP_SP)
+    self.speed_limit_coast = SpeedLimitCoast(CP.openpilotLongitudinalControl)
     self.generation = int(model_bundle.generation) if (model_bundle := get_active_bundle()) else None
     self.source = LongitudinalPlanSource.cruise
     self.e2e_alerts_helper = E2EAlertsHelper()
@@ -84,6 +86,12 @@ class LongitudinalPlannerSP:
 
     self.source = min(targets, key=lambda k: targets[k][0])
     self.output_v_target, self.output_a_target = targets[self.source]
+
+    # Coast before braking for a lower speed limit
+    orientation = sm['carControl'].orientationNED
+    pitch = orientation[1] if len(orientation) == 3 else 0.
+    self.speed_limit_coast.update(self.sla, long_enabled, v_ego, self.output_v_target, pitch)
+
     return self.output_v_target, self.output_a_target
 
   def _update_curve_speed(self) -> None:
@@ -146,6 +154,8 @@ class LongitudinalPlannerSP:
     assist.active = self.sla.is_active
     assist.vTarget = float(self.sla.output_v_target)
     assist.aTarget = float(self.sla.output_a_target)
+    assist.coasting = self.speed_limit_coast.is_coasting
+    assist.coastDistanceRemaining = float(self.speed_limit_coast.distance_remaining)
 
     # E2E Alerts
     e2eAlerts = longitudinalPlanSP.e2eAlerts

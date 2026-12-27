@@ -905,6 +905,57 @@
                       "value": 0
                     }
                   ]
+                },
+                {
+                  "key": "SpeedLimitCoastEnabled",
+                  "widget": "toggle",
+                  "title": "Coast Before Slowing for Speed Limits",
+                  "description": "When Speed Limit Assist follows a lower speed limit, coast for a set distance before braking. Braking for cars ahead, stops, and curves is unchanged.",
+                  "visibility": [
+                    {
+                      "type": "capability",
+                      "field": "has_longitudinal_control",
+                      "equals": true
+                    }
+                  ],
+                  "enablement": [
+                    {
+                      "type": "param",
+                      "key": "SpeedLimitMode",
+                      "equals": 3
+                    }
+                  ]
+                },
+                {
+                  "key": "SpeedLimitCoastDistance",
+                  "widget": "option",
+                  "title": "Coast Distance",
+                  "min": 50,
+                  "max": 1500,
+                  "step": 50,
+                  "unit": {
+                    "metric": "m",
+                    "imperial": "ft"
+                  },
+                  "visibility": [
+                    {
+                      "type": "capability",
+                      "field": "has_longitudinal_control",
+                      "equals": true
+                    },
+                    {
+                      "type": "param",
+                      "key": "SpeedLimitCoastEnabled",
+                      "equals": true
+                    }
+                  ],
+                  "enablement": [
+                    {
+                      "type": "param",
+                      "key": "SpeedLimitMode",
+                      "equals": 3
+                    }
+                  ]
                 }
               ]
             }
