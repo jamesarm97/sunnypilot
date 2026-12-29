@@ -40,6 +40,9 @@ sound_list_sp: dict[int, tuple[str, int | None, float]] = {
   # AudibleAlertSP, file name, play count (none for infinite)
   AudibleAlertSP.promptSingleLow: ("prompt_single_low.wav", 1, MAX_VOLUME),
   AudibleAlertSP.promptSingleHigh: ("prompt_single_high.wav", 1, MAX_VOLUME),
+
+  AudibleAlertSP.collisionWarning: ("critical.wav", None, MAX_VOLUME),
+  AudibleAlertSP.collisionBraking: ("critical_max.wav", None, MAX_VOLUME),
 }
 
 sound_list: dict[int, tuple[str, int | None, float]] = {
@@ -63,6 +66,9 @@ sound_list: dict[int, tuple[str, int | None, float]] = {
 
 # sunnypilot: immediate warnings ramp up in volume, without upstream's switch to a max sound
 RAMP_ALERTS = (AudibleAlert.warningImmediateSystem, AudibleAlert.warningImmediateUser)
+
+# sunnypilot: collision warnings are over in seconds, so they start at full volume
+FULL_VOLUME_ALERTS = (AudibleAlertSP.collisionWarning, AudibleAlertSP.collisionBraking)
 
 
 def check_selfdrive_timeout_alert(sm):
@@ -209,6 +215,8 @@ class Soundd(QuietMode):
           elapsed = time.monotonic() - self.ramp_start_time
           ramp_vol = float(np.interp(elapsed, [0, ALERT_RAMP_TIME], [self.ramp_start_volume, MAX_VOLUME]))
           self.current_volume = max(self.current_volume, ramp_vol)
+        elif self.current_alert in FULL_VOLUME_ALERTS:
+          self.current_volume = MAX_VOLUME
 
         rk.keep_time()
 
