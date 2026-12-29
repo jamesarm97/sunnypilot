@@ -256,4 +256,20 @@ EVENTS_SP: dict[int, dict[str, Alert | AlertCallbackType]] = {
       AlertStatus.normal, AlertSize.small,
       Priority.LOW, VisualAlert.none, AudibleAlert.prompt, 2.),
   },
+
+  EventNameSP.frontAssistWarning: {
+    ET.PERMANENT: Alert(
+      "BRAKE!",
+      "Collision Warning",
+      AlertStatus.critical, AlertSize.full,
+      Priority.HIGHEST, VisualAlert.fcw, AudibleAlertSP.collisionWarning, 2.),
+  },
+
+  EventNameSP.frontAssistBraking: {
+    ET.PERMANENT: Alert(
+      "BRAKE NOW!",
+      "Risk of Collision",
+      AlertStatus.critical, AlertSize.full,
+      Priority.HIGHEST, VisualAlert.fcw, AudibleAlertSP.collisionBraking, 2.),
+  },
 }
