@@ -113,6 +113,8 @@ struct SelfdriveStateSP @0x81c2f05a394cf4af {
 
     promptSingleLow @31;
     promptSingleHigh @32;
+    collisionWarning @33;
+    collisionBraking @34;
   }
 }
 
@@ -365,6 +367,8 @@ struct OnroadEventSP @0xda96579883444c35 {
     laneChangeRoadEdge @24;
     bigModelReady @25;
     blindSpotAlert @26;
+    frontAssistWarning @27;
+    frontAssistBraking @28;
   }
 }
 
@@ -458,6 +462,13 @@ struct BackupManagerSP @0xf98d843bfd7004a3 {
 
 struct CarStateSP @0xb86e6369214c01c8 {
   speedLimit @0 :Float32;
+  frontAssist @1 :FrontAssist;  # the car's own collision warning
+
+  enum FrontAssist {
+    inactive @0;
+    warning @1;  # the car warns about a collision
+    braking @2;  # the car jolts the brakes or brakes by itself
+  }
 }
 
 struct LiveMapDataSP @0xf416ec09499d9d19 {
