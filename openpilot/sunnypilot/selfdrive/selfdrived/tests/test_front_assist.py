@@ -5,6 +5,7 @@ This file is part of sunnypilot and is licensed under the MIT License.
 See the LICENSE.md file in the root directory for more details.
 """
 import wave
+from unittest.mock import patch
 
 import numpy as np
 
@@ -102,10 +103,10 @@ class TestCollisionSound(OpenpilotTestCase):
 
   def play(self, alert, seconds_on, seconds=8):
     """Returns what soundd plays while the alert is on for seconds_on, updated at 20 Hz like soundd"""
-    s = Soundd.__new__(Soundd)  # the other sounds are in LFS, which may not be there
+    with patch.object(Soundd, "load_sounds"):  # the other sounds are in LFS, which may not be there
+      s = Soundd()
     s.loaded_sounds = {AudibleAlertSP.collisionWarning: self.sound, AudibleAlertSP.collisionBraking: self.sound}
-    s.current_alert, s.current_sound_frame, s.current_volume, s.pending_stop = AudibleAlert.none, 0, 1., False
-    s.should_play_sound = lambda alert: alert != AudibleAlert.none
+    s.current_volume = 1.
     out = []
     for i in range(int(seconds * 20)):
       s.update_alert(alert if i < seconds_on * 20 else AudibleAlert.none)
