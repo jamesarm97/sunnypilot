@@ -41,8 +41,9 @@ sound_list_sp: dict[int, tuple[str, int | None, float]] = {
   AudibleAlertSP.promptSingleLow: ("prompt_single_low.wav", 1, MAX_VOLUME),
   AudibleAlertSP.promptSingleHigh: ("prompt_single_high.wav", 1, MAX_VOLUME),
 
-  AudibleAlertSP.collisionWarning: ("critical.wav", None, MAX_VOLUME),
-  AudibleAlertSP.collisionBraking: ("critical_max.wav", None, MAX_VOLUME),
+  # a short high tone, then a voice saying "brake, brake"
+  AudibleAlertSP.collisionWarning: ("brake_brake.wav", 1, MAX_VOLUME),
+  AudibleAlertSP.collisionBraking: ("brake_brake.wav", None, MAX_VOLUME),
 }
 
 sound_list: dict[int, tuple[str, int | None, float]] = {

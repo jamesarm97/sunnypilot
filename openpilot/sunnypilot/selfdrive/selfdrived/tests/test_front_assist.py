@@ -4,16 +4,23 @@ Copyright (c) 2021-, Haibin Wen, sunnypilot, and a number of other contributors.
 This file is part of sunnypilot and is licensed under the MIT License.
 See the LICENSE.md file in the root directory for more details.
 """
+import wave
+
+import numpy as np
+
 from openpilot.cereal import custom, log
+from openpilot.common.basedir import BASEDIR
 from openpilot.common.realtime import DT_CTRL
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.selfdrive.selfdrived.alertmanager import AlertManager
 from openpilot.selfdrive.selfdrived.events import Events
-from openpilot.selfdrive.ui.soundd import FULL_VOLUME_ALERTS, sound_list
+from openpilot.selfdrive.ui.soundd import FULL_VOLUME_ALERTS, SAMPLE_RATE, Soundd, sound_list
 from openpilot.sunnypilot.selfdrive.selfdrived.events import EVENTS_SP, Alert, ET, EventsSP
 from openpilot.sunnypilot.selfdrive.selfdrived.front_assist import FrontAssistAlerts
 from openpilot.sunnypilot.selfdrive.ui.quiet_mode import ALERTS_ALWAYS_PLAY
 
+AudibleAlert = log.SelfdriveState.AudibleAlert
+AudibleAlertSP = custom.SelfdriveStateSP.AudibleAlert
 AlertSize = log.SelfdriveState.AlertSize
 AlertStatus = log.SelfdriveState.AlertStatus
 EventName = log.OnroadEvent.EventName
@@ -84,3 +91,35 @@ class TestFrontAssistAlerts(OpenpilotTestCase):
       assert (alert.alert_status, alert.alert_size) == (AlertStatus.critical, AlertSize.full)
       assert alert.audible_alert in FULL_VOLUME_ALERTS and alert.audible_alert in ALERTS_ALWAYS_PLAY
       assert alert.audible_alert in sound_list
+
+
+class TestCollisionSound(OpenpilotTestCase):
+  def setUp(self):
+    super().setUp()
+    with wave.open(f"{BASEDIR}/openpilot/selfdrive/assets/sounds/brake_brake.wav") as f:
+      assert (f.getnchannels(), f.getsampwidth(), f.getframerate()) == (1, 2, SAMPLE_RATE)
+      self.sound = np.frombuffer(f.readframes(f.getnframes()), dtype=np.int16).astype(np.float32) / 2**15
+
+  def play(self, alert, seconds_on, seconds=8):
+    """Returns what soundd plays while the alert is on for seconds_on, updated at 20 Hz like soundd"""
+    s = Soundd.__new__(Soundd)  # the other sounds are in LFS, which may not be there
+    s.loaded_sounds = {AudibleAlertSP.collisionWarning: self.sound, AudibleAlertSP.collisionBraking: self.sound}
+    s.current_alert, s.current_sound_frame, s.current_volume, s.pending_stop = AudibleAlert.none, 0, 1., False
+    s.should_play_sound = lambda alert: alert != AudibleAlert.none
+    out = []
+    for i in range(int(seconds * 20)):
+      s.update_alert(alert if i < seconds_on * 20 else AudibleAlert.none)
+      out.append(s.get_sound_data(SAMPLE_RATE // 20))
+    return np.concatenate(out)
+
+  def expect(self, played, times):
+    n = len(self.sound) * times
+    np.testing.assert_array_equal(played[:n], np.tile(self.sound, times))
+    assert not played[n:].any()
+
+  def test_warning_speaks_once(self):
+    assert len(self.sound) / SAMPLE_RATE < 2  # done before the alert leaves the screen
+    self.expect(self.play(AudibleAlertSP.collisionWarning, 2), 1)
+
+  def test_braking_repeats_and_finishes_the_words(self):
+    self.expect(self.play(AudibleAlertSP.collisionBraking, 4), 3)
