@@ -394,6 +394,7 @@ struct OnroadEventSP @0xda96579883444c35 {
     blindSpotAlert @26;
     frontAssistWarning @27;
     frontAssistBraking @28;
+    flashingYellowLight @29;
   }
 }
 
@@ -555,7 +556,23 @@ struct SpeedLimitSignSP @0xc2243c65e0340384 {
   }
 }
 
-struct CustomReserved12 @0x9ccdc8676701b412 {
+struct FlashingLightSP @0x9ccdc8676701b412 {
+  detected @0 :Bool;  # a flashing yellow light ahead. Only for alerts and logs, nothing drives on it
+  state @1 :State;
+  lampCount @2 :UInt16;  # yellow lamps in this frame, flashing or not
+  x @3 :Float32;  # px, the flashing lamp in the narrow road camera
+  y @4 :Float32;
+  size @5 :Float32;  # px
+  period @6 :Float32;  # s
+  edges @7 :UInt16;  # times it was seen turning on or off
+  distance @8 :Float32;  # m, a rough estimate
+  executionTime @9 :Float32;  # s
+
+  enum State {
+    starting @0;
+    watching @1;
+    paused @2;  # the device is hot or the driving model is dropping frames
+  }
 }
 
 struct CustomReserved13 @0xcd96dafb67a082d0 {

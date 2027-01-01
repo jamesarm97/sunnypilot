@@ -49,6 +49,10 @@ class DrivingLayoutMici(NavScroller):
                                                             "A speed sign read by the camera comes first.\n" +
                                                             "Shows no limit in likely school zones, because the data has no times.\n" +
                                                             "After turning this on, stay parked on Wi-Fi for a few minutes.")
+    flashing_light_toggle = BigParamControl("flashing yellow alert", "FlashingLightAlert",
+                                            description="Experimental. Shows a message and plays a tone\n" +
+                                                        "when the road camera sees a flashing yellow light.\n" +
+                                                        "It only alerts. It doesn't change how the car drives.")
     ldw_toggle = BigParamControl("lane departure warnings", "IsLdwEnabled",
                                  description="Warn when you drift across a detected lane line.\n" +
                                              "Only above 31 mph (50 km/h), with no turn signal.")
@@ -70,6 +74,7 @@ class DrivingLayoutMici(NavScroller):
       self._speed_limit_coast_distance,
       self._speed_limit_confirm_tone,
       early_stop_toggle,
+      flashing_light_toggle,
       always_on_dm_toggle,
       ldw_toggle,
       enable_openpilot,
@@ -79,6 +84,7 @@ class DrivingLayoutMici(NavScroller):
     self._refresh_toggles = (
       ("StateSpeedLimits", state_speed_limits_toggle),
       ("HoldSetSpeed", hold_set_speed_toggle),
+      ("FlashingLightAlert", flashing_light_toggle),
       ("IsLdwEnabled", ldw_toggle),
       ("VolkswagenEarlyStopRequest", early_stop_toggle),
       ("AlwaysOnDM", always_on_dm_toggle),

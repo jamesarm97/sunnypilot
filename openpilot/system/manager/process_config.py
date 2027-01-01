@@ -102,6 +102,9 @@ def read_speed_signs(started: bool, params: Params, CP: car.CarParams) -> bool:
   # The reader only knows US signs in mph
   return params.get("SpeedLimitSignMode", return_default=True) != SignMode.off and not params.get_bool("IsMetric")
 
+def watch_flashing_lights(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return params.get_bool("FlashingLightAlert")
+
 def uploader_ready(started: bool, params: Params, CP: car.CarParams) -> bool:
   if not params.get_bool("OnroadUploads"):
     return only_offroad(started, params, CP)
@@ -189,6 +192,7 @@ procs += [
 
   # speed limit signs
   PythonProcess("signreaderd", "openpilot.sunnypilot.selfdrive.speed_limit_signs.signreaderd", and_(only_onroad, read_speed_signs)),
+  PythonProcess("flashinglightd", "openpilot.sunnypilot.selfdrive.flashing_lights.flashinglightd", and_(only_onroad, watch_flashing_lights)),
   PythonProcess("prepare_sign_models", "openpilot.sunnypilot.selfdrive.speed_limit_signs.prepare_models", and_(only_offroad, read_speed_signs)),
 
   PythonProcess("gps_fuser", "openpilot.sunnypilot.selfdrive.locationd.gps_fuser", only_onroad),
