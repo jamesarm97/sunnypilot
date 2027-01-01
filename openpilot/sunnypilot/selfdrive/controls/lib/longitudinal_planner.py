@@ -11,6 +11,7 @@ from openpilot.common.constants import CV
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX
 from openpilot.selfdrive.controls.lib.curve_speed import CurveSpeed
 from openpilot.sunnypilot.selfdrive.controls.lib.e2e_alerts_helper import E2EAlertsHelper
+from openpilot.sunnypilot.selfdrive.controls.lib.set_speed_hold import SetSpeedHold
 from openpilot.sunnypilot.selfdrive.controls.lib.smart_cruise_control.smart_cruise_control import SmartCruiseControl
 from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.speed_limit_assist import SpeedLimitAssist
 from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.speed_limit_coast import SpeedLimitCoast
@@ -50,6 +51,7 @@ class LongitudinalPlannerSP:
     self.output_a_target = 0.
     self.stop_hold = StopHold()
     self.stop_distance = StopDistance(CP.openpilotLongitudinalControl)
+    self.set_speed_hold = SetSpeedHold(CP.openpilotLongitudinalControl)
 
   # LongitudinalPlanner assigns this every frame: a release shorter than the debounce keeps the stop
   @property
@@ -165,5 +167,7 @@ class LongitudinalPlannerSP:
     e2eAlerts = longitudinalPlanSP.e2eAlerts
     e2eAlerts.greenLightAlert = self.e2e_alerts_helper.green_light_alert
     e2eAlerts.leadDepartAlert = self.e2e_alerts_helper.lead_depart_alert
+
+    self.set_speed_hold.publish(longitudinalPlanSP.setSpeedHold)
 
     pm.send('longitudinalPlanSP', plan_sp_send)

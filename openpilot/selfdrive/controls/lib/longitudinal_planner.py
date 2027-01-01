@@ -123,6 +123,7 @@ class LongitudinalPlanner(LongitudinalPlannerSP):
     cruise_should_stop = should_stop(v_ego, self.a_cruise)
 
     output_a_target_e2e = self.accel_boost.update(sm, output_a_target_e2e, curve_offset)
+    output_a_target_e2e = self.set_speed_hold.update(sm, v_cruise, output_a_target_e2e, self.a_cruise)
     output_a_target_e2e, output_should_stop_e2e = self.stop_distance.update_model_stop(sm, output_a_target_e2e, output_should_stop_e2e)
 
     candidates = [(output_a_target_mpc, self.mpc.source, output_should_stop_mpc),

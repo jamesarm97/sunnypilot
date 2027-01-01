@@ -78,6 +78,12 @@ class CruiseLayout(Widget):
       min_value=1, max_value=3, value_change_step=1,
       inline=True)
 
+    self.hold_set_speed = toggle_item_sp(
+      title=lambda: tr("Hold Set Speed"),
+      description=lambda: tr("Experimental. Speeds up to your set speed when the driving model stays under it on a clear road. " +
+                             "Doesn't push with a car close ahead, a curve, a turn signal, or a planned slowdown or stop. Be ready to brake."),
+      param="HoldSetSpeed")
+
     self.lead_stop_distance = option_item_sp(
       title=lambda: tr("Stopping Distance Behind Cars"),
       description=lambda: tr("Gap to aim for behind a stopped car. The minimum is the stock distance. The same extra gap is kept while following."),
@@ -107,6 +113,7 @@ class CruiseLayout(Widget):
       self.custom_acc_toggle,
       self.custom_acc_short_increment,
       self.custom_acc_long_increment,
+      self.hold_set_speed,
       self.lead_stop_distance,
       self.model_stop_offset,
       self.sla_settings_button,
@@ -173,6 +180,7 @@ class CruiseLayout(Widget):
       self.icbm_toggle.action_item.set_enabled(False)
       self.icbm_toggle.set_description(tr(ONROAD_ONLY_DESCRIPTION))
 
+    self.hold_set_speed.action_item.set_enabled(has_long)
     self.lead_stop_distance.action_item.set_enabled(has_long)
     self.model_stop_offset.action_item.set_enabled(has_long)
 

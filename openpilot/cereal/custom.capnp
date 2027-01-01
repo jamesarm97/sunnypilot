@@ -209,6 +209,31 @@ struct LongitudinalPlanSP @0xf35cc4560bbf6ec2 {
   aTarget @5 :Float32;
   events @6 :List(OnroadEventSP.Event);
   e2eAlerts @7 :E2eAlerts;
+  setSpeedHold @8 :SetSpeedHold;
+
+  # Why the car is under the target speed, and the push that brings it back up to it
+  struct SetSpeedHold {
+    enabled @0 :Bool;
+    active @1 :Bool;
+    reason @2 :Reason;
+    push @3 :Float32;  # m/s^2, added to the model's acceleration
+    modelAccel @4 :Float32;  # m/s^2, what the model asked for
+    modelPlanEndSpeed @5 :Float32;  # m/s, the model's planned speed in 10 s
+
+    enum Reason {
+      inactive @0;
+      driverOverride @1;
+      atTarget @2;  # less than 3 mph under the target speed
+      modelStop @3;  # the model plans to stop, or to nearly stop
+      leadCar @4;
+      curve @5;
+      turnSignal @6;
+      modelSlowing @7;  # the model brakes or plans to slow down. it doesn't say what for
+      lowSpeed @8;
+      speedingUp @9;
+      modelHolding @10;  # the model stays under the target speed without showing why
+    }
+  }
 
   deprecated :group {
     dec @0 :DynamicExperimentalControlDEPRECATED;
