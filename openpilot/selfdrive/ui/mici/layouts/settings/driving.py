@@ -28,6 +28,12 @@ class DrivingLayoutMici(NavScroller):
     self._model_stop_offset = ModelStopOffsetButton()
     self._initial_cruise_speed = InitialCruiseSpeedButton()
     self._initial_cruise_speed.set_visible(lambda: ui_state.CP is not None and ui_state.has_longitudinal_control and not ui_state.CP.pcmCruise)
+    hold_set_speed_toggle = BigParamControl("hold set speed", "HoldSetSpeed",
+                                            description="Experimental.\n" +
+                                                        "Speeds up to your set speed when the driving model stays under it on a clear road.\n" +
+                                                        "Doesn't push with a car close ahead, a curve, a turn signal, or a planned slowdown or stop.\n" +
+                                                        "Be ready to brake.")
+    hold_set_speed_toggle.set_visible(lambda: ui_state.has_longitudinal_control)
     self._speed_limit_coast_toggle = SpeedLimitCoastToggle()
     self._speed_limit_coast_distance = SpeedLimitCoastDistanceButton()
     self._speed_limit_confirm_tone = SpeedLimitConfirmToneToggle()
@@ -57,6 +63,7 @@ class DrivingLayoutMici(NavScroller):
       self._lead_stop_distance,
       self._model_stop_offset,
       self._initial_cruise_speed,
+      hold_set_speed_toggle,
       self._speed_limit_signs,
       state_speed_limits_toggle,
       self._speed_limit_coast_toggle,
@@ -71,6 +78,7 @@ class DrivingLayoutMici(NavScroller):
     # Toggle lists
     self._refresh_toggles = (
       ("StateSpeedLimits", state_speed_limits_toggle),
+      ("HoldSetSpeed", hold_set_speed_toggle),
       ("IsLdwEnabled", ldw_toggle),
       ("VolkswagenEarlyStopRequest", early_stop_toggle),
       ("AlwaysOnDM", always_on_dm_toggle),

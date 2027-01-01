@@ -184,6 +184,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"LeadStopDistance", {PERSISTENT | BACKUP, INT, "6"}},
     {"MaxTimeOffroad", {PERSISTENT | BACKUP, INT, "1800"}},
     {"ModelRunnerTypeCache", {CLEAR_ON_ONROAD_TRANSITION, INT}},
+    {"HoldSetSpeed", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"ModelStopOffset", {PERSISTENT | BACKUP, INT, "0"}},
     {"OffroadMode", {CLEAR_ON_MANAGER_START, BOOL}},
     {"Offroad_TiciSupport", {CLEAR_ON_MANAGER_START, JSON}},

@@ -628,6 +628,19 @@
               ]
             },
             {
+              "key": "HoldSetSpeed",
+              "widget": "toggle",
+              "title": "Hold Set Speed",
+              "description": "Experimental. Speeds up to your set speed when the driving model stays under it on a clear road. Doesn't push with a car close ahead, a curve, a turn signal, or a planned slowdown or stop. Be ready to brake.",
+              "enablement": [
+                {
+                  "type": "capability",
+                  "field": "has_longitudinal_control",
+                  "equals": true
+                }
+              ]
+            },
+            {
               "key": "LeadStopDistance",
               "widget": "option",
               "title": "Stopping Distance Behind Cars",
