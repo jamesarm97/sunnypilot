@@ -95,6 +95,11 @@ sections:
   title: Alerts & Extras
   description: Traffic light alerts and visual flair
   items:
+  - key: FlashingLightAlert
+    widget: toggle
+    title: Flashing Yellow Light Alert (Experimental)
+    description: Show a message and play a tone when the road camera sees a flashing yellow light. It only alerts and records
+      what it saw in the drive log. It does not change how the car drives.
   - key: GreenLightAlert
     widget: toggle
     title: Green Traffic Light Alert (Beta)

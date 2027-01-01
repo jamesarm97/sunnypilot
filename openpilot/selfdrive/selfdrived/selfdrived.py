@@ -32,6 +32,7 @@ from openpilot.sunnypilot.selfdrive.car.car_specific import CarSpecificEventsSP
 from openpilot.sunnypilot.selfdrive.selfdrived.front_assist import FrontAssistAlerts
 from openpilot.sunnypilot.selfdrive.car.intelligent_cruise_button_management.controller import IntelligentCruiseButtonManagement
 from openpilot.sunnypilot.selfdrive.selfdrived.always_on_bsm import AlwaysOnBsm
+from openpilot.sunnypilot.selfdrive.selfdrived.flashing_light_alert import FlashingLightAlert
 from openpilot.sunnypilot.selfdrive.selfdrived.button_state_tracker import ButtonStateTracker
 from openpilot.sunnypilot.selfdrive.selfdrived.distance_button import DistanceButton
 from openpilot.sunnypilot.selfdrive.selfdrived.events import EventsSP
@@ -100,7 +101,7 @@ class SelfdriveD:
     # TODO: de-couple selfdrived with card/conflate on carState without introducing controls mismatches
     self.car_state_sock = messaging.sub_sock('carState', timeout=20)
 
-    ignore = self.sensor_packets + self.gps_packets + ['alertDebug', 'lateralManeuverPlan'] + ['modelDataV2SP', 'longitudinalPlanSP', 'carStateSP']
+    ignore = self.sensor_packets + self.gps_packets + ['alertDebug', 'lateralManeuverPlan'] + ['modelDataV2SP', 'longitudinalPlanSP', 'carStateSP', 'flashingLightSP']
     if SIMULATION:
       ignore += ['cabinCameraState', 'managerState']
     if REPLAY:
@@ -110,7 +111,7 @@ class SelfdriveD:
                                    'carOutput', 'driverMonitoringState', 'longitudinalPlan', 'deviceMotion', 'lateralDelay',
                                    'managerState', 'vehicleParameters', 'radarState', 'lateralTorqueParameters',
                                    'controlsState', 'carControl', 'driverAssistance', 'alertDebug', 'userBookmark',
-                                   'lateralManeuverPlan', 'modelDataV2SP', 'longitudinalPlanSP', 'carStateSP'] + \
+                                   'lateralManeuverPlan', 'modelDataV2SP', 'longitudinalPlanSP', 'carStateSP', 'flashingLightSP'] + \
                                    self.camera_packets + self.sensor_packets + self.gps_packets,
                                   ignore_alive=ignore, ignore_avg_freq=ignore,
                                   ignore_valid=ignore, frequency=int(1/DT_CTRL))
@@ -157,7 +158,7 @@ class SelfdriveD:
     self.state_machine = StateMachine()
     self.rk = Ratekeeper(100, print_delay_threshold=None)
 
-    self.ignored_processes = {'mapd', }
+    self.ignored_processes = {'mapd', 'flashinglightd'}
 
     # Determine startup event
     is_remote = build_metadata.openpilot.comma_remote or build_metadata.openpilot.sunnypilot_remote
@@ -188,6 +189,7 @@ class SelfdriveD:
 
     self.button_state_tracker = ButtonStateTracker()
     self.always_on_bsm = AlwaysOnBsm(self.CP, self.CP_SP)
+    self.flashing_light_alert = FlashingLightAlert()
     self.distance_button = DistanceButton()
 
   def update_events(self, CS):
@@ -393,6 +395,8 @@ class SelfdriveD:
 
     # Always-on blind spot alert, skipped when laneChangeBlocked covers it
     self.always_on_bsm.update(CS, self.events_sp, self.events.has(EventName.laneChangeBlocked))
+
+    self.flashing_light_alert.update(self.sm.alive['flashingLightSP'] and self.sm['flashingLightSP'].detected, self.events_sp)
 
     # Handle lane turn
     lane_turn_direction = self.sm['modelDataV2SP'].laneTurnDirection
